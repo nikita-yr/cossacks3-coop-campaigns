@@ -64,6 +64,9 @@ single player: scripts, objectives, allies, enemies and the hero you must keep a
 | **Co-op button** | New button in the main menu. Log in to the GSC server and the co-op create-room dialog opens. The room name always starts with `[Coop]`. |
 | **Campaign picker** | Choose a campaign, then a mission. Original campaigns first, DLC campaigns if installed. |
 | **One nation, many players** | Every player controls the campaign nation. You can also start alone. |
+| **Difficulty and speed** | The host picks the difficulty and the game speed in the room. |
+| **Shared dialogs** | Mission dialogs appear for every player. The mission goes on when everyone has pressed the answer; the window shows how many are ready (`Ready: 1/2`). |
+| **Teammates' selections** | You see which units the other players have selected, as rings in each player's own color. |
 | **Co-op saves** | Pause, and the host saves from the game menu. The save is written on every player's PC at the same moment. |
 | **Load save** | Continue a saved co-op game from the room. Every player needs the same save. |
 | **Vanilla rooms** | With the mod on you can still join rooms of players without mods. |
@@ -82,7 +85,7 @@ single player: scripts, objectives, allies, enemies and the hero you must keep a
 ## 🎮 How to Play
 
 1. Main menu → **Co-op** → log in to the GSC server → enter a room name → **Create**. The co-op room opens.
-2. Pick a **campaign** and a **mission** in the right column.
+2. Pick a **campaign** and a **mission** in the right column, then the **difficulty** and **game speed** below.
 3. Your friends find the `[Coop] …` room in the lobby list, join and press **Ready**.
 4. The host presses **Start game**.
 
@@ -159,11 +162,11 @@ Yes. The host can press Start game with nobody else in the room.
 </details>
 
 <details>
-<summary><b>Why is the difficulty always Normal?</b></summary>
+<summary><b>Who chooses the difficulty?</b></summary>
 <br>
 
-Every PC must simulate the same game, so the difficulty has to be the same everywhere. A difficulty choice
-in the room is planned.
+The host, in the co-op room. Every PC must simulate the same game, so the host's choice is used on every PC
+instead of each player's campaign setting.
 </details>
 
 <details>

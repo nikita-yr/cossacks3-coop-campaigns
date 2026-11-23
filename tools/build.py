@@ -189,10 +189,17 @@ CreatePlayers;"""),
      """   gScenario.difficulty := gc_player_difficulty_impossible;
    if (bCoop) then
    begin
-      // must be the same on every PC, so a constant instead of the local campaign setting
+      // chosen by the host in the room (synced in gMap, stamped on every lobby slot):
+      // the same on every PC, unlike the local campaign setting
+      var coopDiff : Integer = gc_player_difficulty_easy;
+      for i:=gc_MaxPlayerCount-1 downto 0 do
+      if (gMap.players[i].lanid<>0) then
+      coopDiff := gMap.players[i].aidifficulty;
+      coopDiff := _misc_ClampInt(coopDiff, gc_player_difficulty_easy, gc_player_difficulty_veryhard);
+      Log('CoopCampaigns: difficulty '+IntToStr(coopDiff));
       for i:=0 to gc_MaxPlayerCount-1 do
-      gPlayer[i].difficulty := gc_player_difficulty_normal;
-      gScenario.difficulty := gc_player_difficulty_normal;
+      gPlayer[i].difficulty := coopDiff;
+      gScenario.difficulty := coopDiff;
    end;"""),
     ("   for i:=0 to gc_MaxPlayerCount-1 do\n   gPlayer[i].team := gMap.players[i].team;",
      "   if (not bCoop) then\n   for i:=0 to gc_MaxPlayerCount-1 do\n   gPlayer[i].team := gMap.players[i].team;"),
@@ -292,6 +299,10 @@ TEXTS = {
         "en": "Campaigns", "fr": "Campagnes", "de": "Kampagnen", "es": "Campañas",
         "it": "Campagne", "po": "Campanhas", "pl": "Kampanie", "cs": "Kampaně",
         "ru": "К кампаниям", "uk": "До кампаній", "tu": "Seferler"},
+    "ready": {
+        "en": "Ready", "fr": "Prêts", "de": "Bereit", "es": "Listos", "it": "Pronti", "po": "Prontos",
+        "pl": "Gotowi", "cs": "Připraveni", "ru": "Готовы", "uk": "Готові",
+        "tu": "Hazır"},
     "pause": {
         "en": "Pause the game first, then save.",
         "fr": "Mettez d'abord le jeu en pause, puis sauvegardez.",
@@ -928,6 +939,589 @@ LAN_EVENT_PATCH = [("      checksumres := gc_result_roomchecksum_nomod;\n", """ 
 """)]
 
 
+
+def coop_fn(name, online=False):
+    """Pascal function: is the current battle a coop mission (optionally: played online)."""
+    return f"""// CoopCampaigns: the current battle is a coop campaign mission
+function {name} : Boolean;
+begin
+   Result := False;
+   if (not gMap.bbattle){" or (not _net_IsOnline)" if online else ""} then
+   exit;
+   var pCoopB : Integer = ParserSelectByHandleByIndex(_parser_ParserBattles(False), gMap.battleind);
+   Result := (pCoopB<>0) and ParserGetBoolValueByKeyByHandle(pCoopB, 'Coop');
+end;
+"""
+
+
+def patch_inc_all(rel, patches, out_rel=None):
+    """Like patch_inc, but an anchor may occur several times: every occurrence is replaced."""
+    src = read(base_file(*rel))
+    head, code, tail = [], [], []
+    for line in src.split("\n"):
+        if line.startswith(PREFIX):
+            code.append(line[len(PREFIX):])
+        elif code:
+            tail.append(line)
+        else:
+            head.append(line)
+    text = "\n".join(code)
+    for anchor, repl, at_least in patches:
+        n = text.count(anchor)
+        if n < at_least or (at_least == 1 and n != 1):
+            sys.exit(f"{rel[-1]}: anchor found {n} times, game/mod update? -> {anchor[:50]!r}")
+        text = text.replace(anchor, repl)
+    out = head + [PREFIX + l for l in text.split("\n")] + tail
+    write(os.path.join(MOD_DIR, "data", *(out_rel or rel)), "\n".join(out))
+
+
+def patch_plain(rel, patches):
+    """Patch a plain script file (scripts/lib/*.script, data files): unique anchors."""
+    text = read(base_file(*rel))
+    for anchor, repl in patches:
+        n = text.count(anchor)
+        if n != 1:
+            sys.exit(f"{rel[-1]}: anchor found {n} times, game/mod update? -> {anchor[:50]!r}")
+        text = text.replace(anchor, repl)
+    write(os.path.join(MOD_DIR, "data", *rel), text)
+
+
+def inc_file(name, code):
+    """A new state file in the game's .inc format."""
+    lines = ["section.begin", f"   Name = {name}", "   Code : struct.begin"]
+    lines += [PREFIX + l for l in code.strip("\n").split("\n")]
+    lines += ["   struct.end", "section.end", ""]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------------------------
+# 1. A human leaving a coop mission. The humans' lobby slots k>0 are mission players there
+# (slot 1 may be the Turks), so the vanilla leave handling declared that mission player lost,
+# sent rating results and could end the game. In coop nobody loses when a human leaves.
+LEAVE_SESSION_PATCH = [
+    ("const cAllowDebug = False;", coop_fn("CoopLeaveIgnored") + "\nconst cAllowDebug = False;", 1),
+    ("if (indFrom>=0) then", "if (indFrom>=0) and (not CoopLeaveIgnored) then", 2),
+    ("if (ind>=0) and (ind<gc_MaxPlayerCount) then\n",
+     "if (ind>=0) and (ind<gc_MaxPlayerCount) and (not CoopLeaveIgnored) then\n", 1),
+    ("if (ind>=0) and (not gMap.players[ind].bleave) then",
+     "if (ind>=0) and (not gMap.players[ind].bleave) and (not CoopLeaveIgnored) then", 1),
+    ("         if (ind>=0) then\n         begin\n            if (_net_IsServer) then",
+     "         if (ind>=0) and (not CoopLeaveIgnored) then\n         begin\n            if (_net_IsServer) then", 1),
+    ("if (not bCustomParser) and (indFrom>=0) then",
+     "if (not bCustomParser) and (indFrom>=0) and (not CoopLeaveIgnored) then", 1),
+    # all humans of a coop mission are allies: their lobby teams are 0 there
+    ("               if (indMy>=0) and (indFrom>=0) then\n",
+     "               if CoopLeaveIgnored then\n               bcanshow := True\n               else\n"
+     "               if (indMy>=0) and (indFrom>=0) then\n", 1),
+]
+
+LEAVE_PROGRESS_PATCH = [
+    ("procedure ExecuteStateByFlag(", coop_fn("CoopLeaveIgnored") + "\nprocedure ExecuteStateByFlag(", 1),
+    # one live handler and two inside commented-out blocks
+    ("if (indFrom>=0) then", "if (indFrom>=0) and (not CoopLeaveIgnored) then", 3),
+]
+
+# Chat: a human of a coop mission has no player of his own, show his nick.
+CHAT_NICK = """
+begin
+   var pCoopNick : Pointer = gInternetShell.clients.GetByLanID(gInternetShell.lanid);
+   if (pCoopNick<>nil) and ((lanInd<0) or ((lanInd>0) and gMap.bbattle and (gMap.gamestage>=gc_map_gamestage_started))) then
+   name := TInternetShellClient(pCoopNick).nick;
+end;"""
+CHAT_PATCH = [
+    ("                              if (lanInd>=0) then\n                              name := gMap.players[lanInd].name;",
+     "                              if (lanInd>=0) then\n                              name := gMap.players[lanInd].name;" +
+     CHAT_NICK.replace("\n", "\n                              ")),
+    ("                        if (lanInd>=0) then\n                        name := gMap.players[lanInd].name;",
+     "                        if (lanInd>=0) then\n                        name := gMap.players[lanInd].name;" +
+     CHAT_NICK.replace("\n", "\n                        ")),
+]
+
+
+# ---------------------------------------------------------------------------------------------
+# 2+3. Room: difficulty and game speed, chosen by the host. Speed is the vanilla
+# gMap.settings.additional.gamespeed (the server applies it on start); the difficulty is stamped
+# on every lobby slot's aidifficulty (unused by battles), because the start reorders the slots.
+SHOW_BATTLE_PATCH += [
+    ("//if bOnline and bShowPingRank then", """// CoopCampaigns: difficulty and game speed in the free box under the briefing
+if (bCoop) then
+begin
+   var pCoopDiff : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopDiff=0) then
+   pCoopDiff := ParserCreate('coopcampaigns');
+   if (bServer or bOffline) then
+   begin
+      // the start reorders the lobby slots: keep the choice on every slot
+      var dk : Integer;
+      for dk:=0 to gc_MaxPlayerCount-1 do
+      gMap.players[dk].aidifficulty := ParserGetIntValueByKeyByHandle(pCoopDiff, 'diff');
+   end;
+   var bCoopOpt : Boolean = (bServer or bOffline) and (gMap.battlestage=0);
+   var elmOptBox : Integer = GetGUIElementIndexByNameParent('map_description_container', elmMain);
+   var cTextCoopDiff : String = GetLocaleTableListItemByID('misc', 'campaignmenu.difficulty');
+   var cTextCoopSpeed : String = GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED');
+   var optW : Integer = GetGUIElementWidth(elmOptBox)-24;
+   var elmOpt : Integer = _gui_CreateText('tcoopdiff', elmOptBox, cTextCoopDiff, gc_halParentLeft, gc_valParentTop, 12, 14, optW, 20, gc_halLeft, gc_valMiddle, gc_font_serif_12, color, bupdate);
+   elmOpt := _gui_CreateComboBox('coopdifficulty', elmOptBox, 4, 0, gc_halParentLeft, gc_valParentTop, 10, 36, optW+4, gc_halLeft, gc_valMiddle, 5, 0, gc_font_serif_12, True, eventstate, bupdate, True);
+   GUIListBoxClearSilent(elmOpt);
+   var di : Integer;
+   for di:=0 to 3 do
+   GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('gui', 'difficulty.'+IntToStr(di+1)), di);
+   SetGUIListBoxItemIndexSilent(elmOpt, GetGUIListBoxItemIndexOfTag(elmOpt, _misc_ClampInt(gMap.players[0].aidifficulty, 0, 3)));
+   SetGUIElementEnabled(elmOpt, gMap.battlestage=0);
+   SetGUIAllowEvents(elmOpt, bCoopOpt, False, False);
+   SetGUIElementVisible(GetGUIElementIndexByNameParent('btn', elmOpt), bCoopOpt);
+   elmOpt := _gui_CreateText('tcoopspeed', elmOptBox, cTextCoopSpeed, gc_halParentLeft, gc_valParentTop, 12, 74, optW, 20, gc_halLeft, gc_valMiddle, gc_font_serif_12, color, bupdate);
+   elmOpt := _gui_CreateComboBox('coopspeed', elmOptBox, 4, 0, gc_halParentLeft, gc_valParentTop, 10, 96, optW+4, gc_halLeft, gc_valMiddle, 5, 0, gc_font_serif_12, True, eventstate, bupdate, True);
+   GUIListBoxClearSilent(elmOpt);
+   GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED.0'), 0);
+   GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED.1'), 1);
+   GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED.2'), 2);
+   if (bOnline) then
+   GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED.-1'), -1);
+   SetGUIListBoxItemIndexSilent(elmOpt, GetGUIListBoxItemIndexOfTag(elmOpt, gMap.settings.additional.gamespeed));
+   SetGUIElementEnabled(elmOpt, gMap.battlestage=0);
+   SetGUIAllowEvents(elmOpt, bCoopOpt, False, False);
+   SetGUIElementVisible(GetGUIElementIndexByNameParent('btn', elmOpt), bCoopOpt);
+end
+else
+begin
+   // a normal room after a coop one
+   var elmOptBox : Integer = GetGUIElementIndexByNameParent('map_description_container', elmMain);
+   var elmOld : Integer = GetGUIElementIndexByNameParent('tcoopdiff', elmOptBox);
+   if (elmOld<>0) then
+   RemoveGUIElement(elmOld);
+   elmOld := GetGUIElementIndexByNameParent('coopdifficulty', elmOptBox);
+   if (elmOld<>0) then
+   RemoveGUIElement(elmOld);
+   elmOld := GetGUIElementIndexByNameParent('tcoopspeed', elmOptBox);
+   if (elmOld<>0) then
+   RemoveGUIElement(elmOld);
+   elmOld := GetGUIElementIndexByNameParent('coopspeed', elmOptBox);
+   if (elmOld<>0) then
+   RemoveGUIElement(elmOld);
+end;
+
+//if bOnline and bShowPingRank then"""),
+]
+
+EVENT_BATTLE_PATCH += [
+    ("      'mapchooser' : begin", """      'coopdifficulty' : begin
+         // CoopCampaigns: kept by the host, stamped on the lobby slots by the room
+         var pCoopDiff : Integer = ParserSelectByKey('coopcampaigns');
+         if (pCoopDiff=0) then
+         pCoopDiff := ParserCreate('coopcampaigns');
+         ParserSetIntValueByKeyByHandle(pCoopDiff, 'diff', tag);
+         var dk : Integer;
+         for dk:=0 to gc_MaxPlayerCount-1 do
+         gMap.players[dk].aidifficulty := tag;
+         gbool_gui_senddatasyncparser := True;
+         ExecuteState(showstate);
+      end;
+      'coopspeed' : begin
+         gMap.settings.additional.gamespeed := tag;
+         gbool_gui_senddatasyncparser := True;
+         ExecuteState(showstate);
+      end;
+      'mapchooser' : begin"""),
+    # the room's speed is used in coop (vanilla battles always start at normal speed)
+    ("               gMap.settings.additional.gamespeed := 0;\n",
+     """               if (pCoopB=0) or (not ParserGetBoolValueByKeyByHandle(pCoopB, 'Coop')) then
+               gMap.settings.additional.gamespeed := 0
+               else
+               begin
+                  // CoopCampaigns: the slots were reordered: the host's difficulty on every slot again
+                  var pCoopDiff : Integer = ParserSelectByKey('coopcampaigns');
+                  var dk : Integer;
+                  if (pCoopDiff<>0) then
+                  for dk:=0 to gc_MaxPlayerCount-1 do
+                  gMap.players[dk].aidifficulty := ParserGetIntValueByKeyByHandle(pCoopDiff, 'diff');
+               end;
+"""),
+]
+
+
+# ---------------------------------------------------------------------------------------------
+# 4. Mission dialogs (queries) in coop: every player sees the dialog and answers it; the dialog
+# goes on when all humans have answered. The host's answer is applied, inside the simulation
+# tick and sent to the others as a record package (like the scenario's own net actions), so
+# every PC runs the answer's trigger at the same tick. LAN messages (UI only):
+#   230 host -> all: show query q            231 player -> all (host relays): f accepted q
+#   232 player -> all (host relays): f's selection (unique ids), see part 5.
+COOP_QUERY_FNS = coop_fn("CoopQueryOnline", online=True) + """
+// CoopCampaigns: humans still in the game
+function CoopQueryHumans : Integer;
+begin
+   Result := 0;
+   var ck : Integer;
+   for ck:=0 to gc_MaxPlayerCount-1 do
+   if (gMap.players[ck].lanid<>0) and ((gMap.players[ck].lanid=LanMyInfoID) or (LanGetClientIndexByID(gMap.players[ck].lanid)>=0)) then
+   Result := Result+1;
+end;
+// CoopCampaigns: how many of them have answered the current dialog
+function CoopQueryAccepted : Integer;
+begin
+   Result := 0;
+   var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopQ=0) then
+   exit;
+   var acc : String = ParserGetValueByKeyByHandle(pCoopQ, 'qacc');
+   var ck : Integer;
+   for ck:=0 to gc_MaxPlayerCount-1 do
+   if (gMap.players[ck].lanid<>0) and ((gMap.players[ck].lanid=LanMyInfoID) or (LanGetClientIndexByID(gMap.players[ck].lanid)>=0))
+   and StrExists(acc, '|'+IntToStr(gMap.players[ck].lanid)+'|') then
+   Result := Result+1;
+end;
+// CoopCampaigns: host: everyone answered and the host chose -> apply on the next tick
+procedure CoopQueryCheck;
+begin
+   var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopQ<>0) and (_net_IsServer) and (ParserGetIntValueByKeyByHandle(pCoopQ, 'qchosen')=1)
+   and (CoopQueryAccepted>=CoopQueryHumans) then
+   begin
+      ParserSetIntValueByKeyByHandle(pCoopQ, 'qchosen', 0);
+      ParserSetIntValueByKeyByHandle(pCoopQ, 'qexec', 1);
+      Log('CoopCampaigns: dialog '+ParserGetValueByKeyByHandle(pCoopQ, 'q')+' accepted by all');
+   end;
+end;
+"""
+
+SHOW_QUERY_PATCH = [
+    ("const bupdate = False;\nconst currentstatename = 'ShowQueryWindow';",
+     COOP_QUERY_FNS + "\nconst bupdate = False;\nconst currentstatename = 'ShowQueryWindow';"),
+    ("gbool_gui_querywindow := True;\n", """gbool_gui_querywindow := True;
+
+// CoopCampaigns: a new dialog: nobody has answered it yet; the host shows it to everyone
+var bCoopQuery : Boolean = CoopQueryOnline;
+var bCoopAnswered : Boolean;
+if (bCoopQuery) then
+begin
+   var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopQ=0) then
+   pCoopQ := ParserCreate('coopcampaigns');
+   if (ParserGetValueByKeyByHandle(pCoopQ, 'q')<>queryID) then
+   begin
+      ParserSetValueByKeyByHandle(pCoopQ, 'q', queryID);
+      ParserSetValueByKeyByHandle(pCoopQ, 'qacc', '|');
+      ParserSetIntValueByKeyByHandle(pCoopQ, 'qchosen', 0);
+      if (_net_IsServer) then
+      begin
+         var pCoopMsg : Integer = _parser_ParserTemporary(True);
+         ParserSetValueByKeyByHandle(pCoopMsg, 'q', queryID);
+         LanSendParser(230, pCoopMsg);
+      end;
+   end;
+   bCoopAnswered := StrExists(ParserGetValueByKeyByHandle(pCoopQ, 'qacc'), '|'+IntToStr(LanMyInfoID)+'|');
+end;
+"""),
+    ("   SetGUIElementHoverEnabled(elmhnd, benabled);",
+     "   if (bCoopAnswered) then\n   benabled := False;\n   SetGUIElementHoverEnabled(elmhnd, benabled);"),
+    ("var height : Integer = posy+32;", """// CoopCampaigns: answered / all players
+if (bCoopQuery) then
+begin
+""" + "\n".join("   " + l for l in localized("cTextCoopReady", "ready").split("\n")) + """
+   posy := posy+cResultsPadding*2;
+   var coopReady : String = cTextCoopReady+': '+IntToStr(CoopQueryAccepted)+'/'+IntToStr(CoopQueryHumans);
+   _gui_CreateText('coopready', elmRowResults, coopReady, gc_halParentLeft, gc_valParentTop, 0, posy, GetGUIElementWidth(elmRowResults)-cTextPadding, 20, gc_halRight, gc_valTop, ui.text2.ffont, coloractive, bupdate);
+   posy := posy+20;
+end;
+var height : Integer = posy+32;"""),
+]
+
+EVENT_QUERY_PATCH = [
+    ("procedure CloseQueryWindow;", COOP_QUERY_FNS + "\nprocedure CloseQueryWindow;"),
+    ("if (tag<>0) then\nbegin\n   if (gScenario.bactive) then", """if (tag<>0) and (gScenario.bactive) and CoopQueryOnline then
+begin
+   // CoopCampaigns: an answer in coop: tell everyone, the host's answer is the one applied
+   var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopQ=0) then
+   pCoopQ := ParserCreate('coopcampaigns');
+   var coopMe : String = '|'+IntToStr(LanMyInfoID)+'|';
+   if (not StrExists(ParserGetValueByKeyByHandle(pCoopQ, 'qacc'), coopMe)) then
+   begin
+      ParserSetValueByKeyByHandle(pCoopQ, 'qacc', ParserGetValueByKeyByHandle(pCoopQ, 'qacc')+IntToStr(LanMyInfoID)+'|');
+      if (_net_IsServer) then
+      begin
+         ParserSetIntValueByKeyByHandle(pCoopQ, 'qtrig', QueryMachineResultGetTagInteger(tag));
+         ParserSetIntValueByKeyByHandle(pCoopQ, 'qres', round(QueryMachineResultGetTagFloat(tag)));
+         ParserSetValueByKeyByHandle(pCoopQ, 'qnext', QueryMachineResultGetNextQuery(tag));
+         ParserSetIntValueByKeyByHandle(pCoopQ, 'qchosen', 1);
+      end;
+      var pCoopMsg : Integer = _parser_ParserTemporary(True);
+      ParserSetValueByKeyByHandle(pCoopMsg, 'q', ParserGetValueByKeyByHandle(pCoopQ, 'q'));
+      ParserSetIntValueByKeyByHandle(pCoopMsg, 'f', LanMyInfoID);
+      LanSendParser(231, pCoopMsg);
+      CoopQueryCheck;
+   end;
+   ExecuteState(showstate);
+   tag := 0;
+end;
+
+if (tag<>0) then
+begin
+   if (gScenario.bactive) then"""),
+]
+
+# applies the host's answer: same code on the host (in its tick) and on the others (record)
+COOP_QUERY_APPLY = """var pCoopTrig : Pointer = nil;
+if (coopTrig>=0) then
+pCoopTrig := gScenario.resulttriggers[coopTrig];
+if (pCoopTrig<>nil) then
+begin
+   _scenario_EvaluateTriggerActions(pCoopTrig);
+   _scenario_UpdateAIRegionsActiveStateToTriggers(gScenario);
+   Log('CoopCampaigns: dialog answer, result trigger '+IntToStr(coopTrig));
+end;
+if (coopRes>=0) then
+gScenario.results[coopRes].executecount := gScenario.results[coopRes].executecount+1;
+var pCoopQA : Integer = ParserSelectByKey('coopcampaigns');
+if (pCoopQA<>0) then
+ParserSetValueByKeyByHandle(pCoopQA, 'q', '');
+_scenario_ShowQuery(coopNext); // '' closes the dialog
+"""
+
+SCENARIO_PATCH = [("_misc_ProfilerBegin('progress:Scenario');", """_misc_ProfilerBegin('progress:Scenario');
+
+// CoopCampaigns: host: a dialog answered by everyone is applied in this tick and recorded
+if (_net_IsServer) then
+begin
+   var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopQ<>0) and (ParserGetIntValueByKeyByHandle(pCoopQ, 'qexec')=1) then
+   begin
+      ParserSetIntValueByKeyByHandle(pCoopQ, 'qexec', 0);
+      var coopTrig : Integer = ParserGetIntValueByKeyByHandle(pCoopQ, 'qtrig');
+      var coopRes : Integer = ParserGetIntValueByKeyByHandle(pCoopQ, 'qres');
+      var coopNext : String = ParserGetValueByKeyByHandle(pCoopQ, 'qnext');
+      var progressPlHnd : Integer = GetPlayerHandleByIndex(gc_playerind_progress);
+      if (progressPlHnd<>0) then
+      PlayerExecuteStateByHandle(progressPlHnd, 'WriteCoopQuery');
+""" + "\n".join("      " + l for l in COOP_QUERY_APPLY.strip("\n").split("\n")) + """
+   end;
+end;""")]
+
+WRITE_COOP_QUERY = """if (not _net_IsServer) or (not _net_IsOnline) then
+exit;
+var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+if (pCoopQ=0) then
+exit;
+// CoopCampaigns: the host's dialog answer for the other PCs
+if not RecordCustomBegin('ReadCoopQuery') then
+_net_ErrorLog('RecordCustomBegin(''ReadCoopQuery'')');
+RecordCustomWriteInteger(ParserGetIntValueByKeyByHandle(pCoopQ, 'qtrig'));
+RecordCustomWriteInteger(ParserGetIntValueByKeyByHandle(pCoopQ, 'qres'));
+RecordCustomWriteString(ParserGetValueByKeyByHandle(pCoopQ, 'qnext'));
+RecordCustomEnd;
+SwitchTo('Nothing');"""
+
+READ_COOP_QUERY = """if (_net_IsServer) then
+exit;
+// CoopCampaigns: the host's dialog answer, same tick as on the host
+var coopTrig : Integer = RecordCustomReadInteger;
+var coopRes : Integer = RecordCustomReadInteger;
+var coopNext : String = RecordCustomReadString;
+""" + COOP_QUERY_APPLY + """SwitchTo('Nothing');"""
+
+PROGRESS_AIX_ADD = """
+section.begin
+   Name = WriteCoopQuery
+   LanClientExecute = True
+   UsedFile = True
+   UsedFileName = .\\data\\scripts\\progress\\progress.inc\\writecoopquery.inc
+section.end
+
+section.begin
+   Name = ReadCoopQuery
+   LanClientExecute = True
+   UsedFile = True
+   UsedFileName = .\\data\\scripts\\progress\\progress.inc\\readcoopquery.inc
+section.end
+"""
+
+
+# ---------------------------------------------------------------------------------------------
+# 5. Selections of the other players: every PC sends its selection (unique ids) when it changes,
+# the others draw a ring in the sender's color (selection.coop.<lobby slot>, see brushes.mat).
+SELECTION_SEND_PATCH = [("_gui_UpdateHighlights(False);", """_gui_UpdateHighlights(False);
+
+// CoopCampaigns: tell the other players of a coop mission what I have selected
+if (_net_IsOnline) and (gMap.bbattle) and (gMap.gamestage=gc_map_gamestage_started) then
+begin
+   var pCoopB : Integer = ParserSelectByHandleByIndex(_parser_ParserBattles(False), gMap.battleind);
+   if (pCoopB<>0) and ParserGetBoolValueByKeyByHandle(pCoopB, 'Coop') then
+   begin
+      var coopSel : String = '|';
+      var ci : Integer;
+      for ci:=0 to Min(gSelectedObjects.GetCount, 120)-1 do
+      coopSel := coopSel+IntToStr(GetGameObjectUniqueIdByHandle(gSelectedObjects.Get(ci)))+'|';
+      var pCoopS : Integer = ParserSelectByKey('coopcampaigns');
+      if (pCoopS=0) then
+      pCoopS := ParserCreate('coopcampaigns');
+      if (ParserGetValueByKeyByHandle(pCoopS, 'mysel')<>coopSel) then
+      begin
+         ParserSetValueByKeyByHandle(pCoopS, 'mysel', coopSel);
+         var pCoopMsg : Integer = _parser_ParserTemporary(True);
+         ParserSetValueByKeyByHandle(pCoopMsg, 's', coopSel);
+         ParserSetIntValueByKeyByHandle(pCoopMsg, 'f', LanMyInfoID);
+         LanSendParser(232, pCoopMsg);
+      end;
+   end;
+end;""")]
+
+COOP_SESSION_FNS = """
+// CoopCampaigns: redraw the units in a selection string ('|uid|uid|')
+procedure CoopRefreshSelection(const sel : String);
+begin
+   var num : String;
+   var ci : Integer;
+   for ci:=1 to StrLength(sel) do
+   begin
+      var ch : String = SubStr(sel, ci, 1);
+      if (ch='|') then
+      begin
+         if (num<>'') then
+         begin
+            var goHnd : Integer = GetGameObjectHandleByUniqueId(StrToInt(num));
+            if (goHnd<>0) then
+            gGuiUpdateHighlights.Add(goHnd);
+         end;
+         num := '';
+      end
+      else
+      num := num+ch;
+   end;
+end;
+
+// CoopCampaigns: another player's selection, kept per lobby slot (= ring color)
+procedure CoopShowSelection(fromId : Integer; const sel : String);
+begin
+   var slot : Integer = -1;
+   var ck : Integer;
+   for ck:=0 to gc_MaxPlayerCount-1 do
+   if (gMap.players[ck].lanid=fromId) then
+   begin
+      slot := ck;
+      break;
+   end;
+   if (slot<0) then
+   exit;
+   var pCoopS : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopS=0) then
+   pCoopS := ParserCreate('coopcampaigns');
+   var oldSel : String = ParserGetValueByKeyByHandle(pCoopS, 'sel'+IntToStr(slot));
+   ParserSetValueByKeyByHandle(pCoopS, 'sel'+IntToStr(slot), sel);
+   ParserSetIntValueByKeyByHandle(pCoopS, 'selon', 1);
+   CoopRefreshSelection(oldSel);
+   CoopRefreshSelection(sel);
+   _gui_UpdateHighlights(True);
+end;
+"""
+
+LAN_SESSION_COOP_PATCH = [
+    ("const cAllowDebug = False;", COOP_QUERY_FNS + COOP_SESSION_FNS + "\nconst cAllowDebug = False;", 1),
+    ("               gc_LAN_GAME_START : begin\n               end;", """               gc_LAN_GAME_START : begin
+               end;
+               230 : begin
+                  // CoopCampaigns: the host shows a dialog
+                  if (CoopQueryOnline) then
+                  begin
+                     var coopQuery : String = ParserGetValueByKeyByHandle(pLan, 'q');
+                     var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+                     if (coopQuery<>'') and ((pCoopQ=0) or (ParserGetValueByKeyByHandle(pCoopQ, 'q')<>coopQuery) or (not gbool_gui_querywindow)) then
+                     _scenario_ShowQuery(coopQuery);
+                  end;
+               end;
+               231 : begin
+                  // CoopCampaigns: a player answered the dialog
+                  var coopFrom : Integer = ParserGetIntValueByKeyByHandle(pLan, 'f');
+                  var coopQuery : String = ParserGetValueByKeyByHandle(pLan, 'q');
+                  var pCoopQ : Integer = ParserSelectByKey('coopcampaigns');
+                  if (CoopQueryOnline) and (coopFrom<>LanMyInfoID) and (pCoopQ<>0) and (ParserGetValueByKeyByHandle(pCoopQ, 'q')=coopQuery) then
+                  begin
+                     if (_net_IsServer) then
+                     begin
+                        var pCoopMsg : Integer = _parser_ParserTemporary(True);
+                        ParserSetValueByKeyByHandle(pCoopMsg, 'q', coopQuery);
+                        ParserSetIntValueByKeyByHandle(pCoopMsg, 'f', coopFrom);
+                        LanSendParser(231, pCoopMsg);
+                     end;
+                     if (not StrExists(ParserGetValueByKeyByHandle(pCoopQ, 'qacc'), '|'+IntToStr(coopFrom)+'|')) then
+                     ParserSetValueByKeyByHandle(pCoopQ, 'qacc', ParserGetValueByKeyByHandle(pCoopQ, 'qacc')+IntToStr(coopFrom)+'|');
+                     CoopQueryCheck;
+                     if (gbool_gui_querywindow) then
+                     GUIExecuteState('ShowQueryWindow');
+                  end;
+               end;
+               232 : begin
+                  // CoopCampaigns: another player's selection
+                  var coopFrom : Integer = ParserGetIntValueByKeyByHandle(pLan, 'f');
+                  var coopSel : String = ParserGetValueByKeyByHandle(pLan, 's');
+                  if (coopFrom<>LanMyInfoID) and (CoopQueryOnline) then
+                  begin
+                     if (_net_IsServer) then
+                     begin
+                        var pCoopMsg : Integer = _parser_ParserTemporary(True);
+                        ParserSetValueByKeyByHandle(pCoopMsg, 's', coopSel);
+                        ParserSetIntValueByKeyByHandle(pCoopMsg, 'f', coopFrom);
+                        LanSendParser(232, pCoopMsg);
+                     end;
+                     CoopShowSelection(coopFrom, coopSel);
+                  end;
+               end;""", 1),
+]
+
+HIGHLIGHT_PATCH = [("""                     if (gProfile.bDbgNoBrushes) then
+                     visible := False;""", """                     // CoopCampaigns: units selected by the other players of a coop mission
+                     if (not bPicked) and (myPlHnd=plHnd) and (gMap.bbattle) and (_net_IsOnline) then
+                     begin
+                        var pCoopSel : Integer = ParserSelectByKey('coopcampaigns');
+                        if (pCoopSel<>0) and (ParserGetIntValueByKeyByHandle(pCoopSel, 'selon')=1) then
+                        begin
+                           var coopUid : String = '|'+IntToStr(GetGameObjectUniqueIdByHandle(goHnd))+'|';
+                           var ck : Integer;
+                           for ck:=0 to gc_MaxPlayerCount-1 do
+                           if StrExists(ParserGetValueByKeyByHandle(pCoopSel, 'sel'+IntToStr(ck)), coopUid) then
+                           begin
+                              mat := 'selection.coop.'+IntToStr(ck);
+                              visible := True;
+                              break;
+                           end;
+                        end;
+                     end;
+                     if (gProfile.bDbgNoBrushes) then
+                     visible := False;""")]
+
+# ring colors per lobby slot
+COOP_RING_COLORS = [(1, 0.25, 0.25), (0.3, 0.55, 1), (0.3, 1, 0.4), (1, 0.9, 0.25),
+                    (0.3, 1, 1), (1, 0.4, 1), (1, 0.6, 0.2), (1, 1, 1)]
+
+
+def build_brushes():
+    rel = ("brushes", "brushes.mat")
+    # selection rings of the other players (no comments: plain material format)
+    text = read(base_file(*rel)).rstrip("\n") + "\n"
+    for k, (r, g, b) in enumerate(COOP_RING_COLORS):
+        text += f"""
+section.begin {{refkey=selection}}
+   Material.Name = selection.coop.{k}
+   Material.Texture.image = .\\data\\brushes\\textures\\selection.friend.dds
+   Material.FrontProperties.Diffuse.Red = {r}
+   Material.FrontProperties.Diffuse.Green = {g}
+   Material.FrontProperties.Diffuse.Blue = {b}
+   Material.FrontProperties.Diffuse.Alpha = 0.75
+section.end
+"""
+    write(os.path.join(MOD_DIR, "data", *rel), text)
+
+
+def build_progress():
+    aix = ("scripts", "progress", "progress.aix")
+    write(os.path.join(MOD_DIR, "data", *aix), read(base_file(*aix)).rstrip("\n") + "\n" + PROGRESS_AIX_ADD)
+    inc = ("scripts", "progress", "progress.inc")
+    write(os.path.join(MOD_DIR, "data", *inc, "writecoopquery.inc"), inc_file("WriteCoopQuery", WRITE_COOP_QUERY))
+    write(os.path.join(MOD_DIR, "data", *inc, "readcoopquery.inc"), inc_file("ReadCoopQuery", READ_COOP_QUERY))
+    patch_inc(inc + ("scenario.inc",), SCENARIO_PATCH)
+
+
 def build_scripts():
     patch_inc(("scripts", "common.inc", "initmaphistoricalbattle.inc"), PATCHES)
     renaissance = "gOnlineResumeCreateMode" in read(base_file("scripts", "dmscript.global"))
@@ -945,6 +1539,15 @@ def build_scripts():
     patch_inc(("gui", "menu.inc", "readsave.inc"), READ_SAVE_PATCH)
     patch_inc(("gui", "menu.inc", "donewgame.inc"), NEW_GAME_PATCH)
     patch_inc(("gui", "menu.inc", "onlanevent.inc"), LAN_EVENT_PATCH)
+    patch_inc_all(("gui", "menu.inc", "onlaneventsession.inc"), LEAVE_SESSION_PATCH + LAN_SESSION_COOP_PATCH)
+    patch_inc_all(("gui", "menu.inc", "doprogress.inc"), LEAVE_PROGRESS_PATCH)
+    patch_inc(("gui", "menu.inc", "eventchatconsole.inc"), CHAT_PATCH)
+    patch_inc(("gui", "menu.inc", "showquerywindow.inc"), SHOW_QUERY_PATCH)
+    patch_inc(("gui", "menu.inc", "eventquerywindow.inc"), EVENT_QUERY_PATCH)
+    patch_inc(("gui", "menu.inc", "doupdateselection.inc"), SELECTION_SEND_PATCH)
+    patch_plain(("scripts", "lib", "gui.script"), HIGHLIGHT_PATCH)
+    build_brushes()
+    build_progress()
     onloadfull = ("scripts", "common.inc", "onloadfull.inc")
     patches = list(LOAD_FULL_PATCH)
     if "_resume_AfterLoad;" in read(base_file(*onloadfull)):
