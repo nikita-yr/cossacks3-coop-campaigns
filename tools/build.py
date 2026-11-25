@@ -23,6 +23,11 @@ VANILLA = os.path.join(GAME_DIR, "data")
 CRLF = "\r\n"
 PREFIX = "      [*] = ;"
 
+# Selection ring colors of the other players in a coop mission, by the player's lobby color
+# (mod 8). The room shows each player's color flag in exactly this color.
+COOP_RING_COLORS = [(1, 0.25, 0.25), (0.3, 0.55, 1), (0.3, 1, 0.4), (1, 0.9, 0.25),
+                    (0.3, 1, 1), (1, 0.4, 1), (1, 0.6, 0.2), (1, 1, 1)]
+
 # Campaigns that make no sense in coop (tutorials).
 SKIP_CAMPAIGNS = {"tutcam"}
 MAX_PER_TEAM = 4
@@ -152,7 +157,18 @@ begin
    var coopMis : String = StrReplace(ParserGetValueByKeyByHandle(pCoopEntry, 'Name'), 'coop_', '');
    gScenario.missname := coopMis;
    gScenario.campname := ParserGetValueByKeyByHandle(pCoopEntry, 'Campaign');
+   // selection rings of the other players: color by lanid (the lobby color is replaced below)
+   var pCoopRing : Integer = ParserSelectByKey('coopcampaigns');
+   if (pCoopRing=0) then
+   pCoopRing := ParserCreate('coopcampaigns');
+   ParserSetIntValueByKeyByHandle(pCoopRing, 'selon', 0);
    var k : Integer;
+   for k:=0 to gc_MaxPlayerCount-1 do
+   begin
+      ParserSetValueByKeyByHandle(pCoopRing, 'sel'+IntToStr(k), '');
+      if (gMap.players[k].lanid<>0) then
+      ParserSetIntValueByKeyByHandle(pCoopRing, 'ring'+IntToStr(gMap.players[k].lanid), gMap.players[k].color mod 8);
+   end;
    for k:=0 to gc_MaxPlayerCount-1 do
    begin
       // lobby slots are only nominal here: the mission's own players with their own colors,
@@ -609,7 +625,10 @@ begin
     ("if (gMap.battlestage=0) then\nbegin\n   SetGUIElementUserBlend(elmPosText, 0.5);",
      """if (bCoop) then
 begin
-   // positions, teams and colors do not apply: everyone plays the campaign nation
+   // positions and teams do not apply: everyone plays the campaign nation. The color flag
+   // stays (in the middle column): it is the color of the player's selection rings in the game.
+   var elmPosBox : Integer = GetGUIElementIndexByNameParent('position_container', elmMain);
+   var ringX : Integer = GetGUIElementPositionX(elmPosBox)+(GetGUIElementWidth(elmPosBox) div 2)-15;
    var hi, hElm : Integer;
    for hi:=0 to gc_MaxNonSpectatorsCount-1 do
    begin
@@ -618,12 +637,25 @@ begin
       hElm := GetGUIElementIndexByNameParent('team|'+IntToStr(hi), elmMain);
       if (hElm<>0) then SetGUIElementVisible(hElm, False);
       hElm := GetGUIElementIndexByNameParent('color|'+IntToStr(hi), elmMain);
-      if (hElm<>0) then SetGUIElementVisible(hElm, False);
+      if (hElm<>0) then
+      begin
+         SetGUIElementPositionX(hElm, ringX);
+         case (gMap.players[hi].color mod 8) of
+            0 : SetGUIElementUserColor(hElm, 1, 0.25, 0.25, 1);
+            1 : SetGUIElementUserColor(hElm, 0.3, 0.55, 1, 1);
+            2 : SetGUIElementUserColor(hElm, 0.3, 1, 0.4, 1);
+            3 : SetGUIElementUserColor(hElm, 1, 0.9, 0.25, 1);
+            4 : SetGUIElementUserColor(hElm, 0.3, 1, 1, 1);
+            5 : SetGUIElementUserColor(hElm, 1, 0.4, 1, 1);
+            6 : SetGUIElementUserColor(hElm, 1, 0.6, 0.2, 1);
+            7 : SetGUIElementUserColor(hElm, 1, 1, 1, 1);
+         end;
+      end;
    end;
+   SetGUIElementPositionX(elmColorText, ringX-4);
 end;
 SetGUIElementVisible(elmPosText, not bCoop);
 SetGUIElementVisible(elmTeamText, not bCoop);
-SetGUIElementVisible(elmColorText, not bCoop);
 
 if (gMap.battlestage=0) then
 begin
@@ -1059,7 +1091,10 @@ begin
    var bCoopOpt : Boolean = (bServer or bOffline) and (gMap.battlestage=0);
    var elmOptBox : Integer = GetGUIElementIndexByNameParent('map_description_container', elmMain);
    var cTextCoopDiff : String = GetLocaleTableListItemByID('misc', 'campaignmenu.difficulty');
-   var cTextCoopSpeed : String = GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED');
+   // the same label as the in-game settings ("Game speed"), with a colon like the difficulty label
+   var cTextCoopSpeed : String = GetLocaleTableListItemByID('tools', 'CFG.PROFILE.GAMESPEED');
+   if (cTextCoopSpeed<>'') and (SubStr(cTextCoopSpeed, StrLength(cTextCoopSpeed), 1)<>':') then
+   cTextCoopSpeed := cTextCoopSpeed+':';
    var optW : Integer = GetGUIElementWidth(elmOptBox)-24;
    var elmOpt : Integer = _gui_CreateText('tcoopdiff', elmOptBox, cTextCoopDiff, gc_halParentLeft, gc_valParentTop, 12, 14, optW, 20, gc_halLeft, gc_valMiddle, gc_font_serif_12, color, bupdate);
    elmOpt := _gui_CreateComboBox('coopdifficulty', elmOptBox, 4, 0, gc_halParentLeft, gc_valParentTop, 10, 36, optW+4, gc_halLeft, gc_valMiddle, 5, 0, gc_font_serif_12, True, eventstate, bupdate, True);
@@ -1071,8 +1106,8 @@ begin
    SetGUIElementEnabled(elmOpt, gMap.battlestage=0);
    SetGUIAllowEvents(elmOpt, bCoopOpt, False, False);
    SetGUIElementVisible(GetGUIElementIndexByNameParent('btn', elmOpt), bCoopOpt);
-   elmOpt := _gui_CreateText('tcoopspeed', elmOptBox, cTextCoopSpeed, gc_halParentLeft, gc_valParentTop, 12, 74, optW, 20, gc_halLeft, gc_valMiddle, gc_font_serif_12, color, bupdate);
-   elmOpt := _gui_CreateComboBox('coopspeed', elmOptBox, 4, 0, gc_halParentLeft, gc_valParentTop, 10, 96, optW+4, gc_halLeft, gc_valMiddle, 5, 0, gc_font_serif_12, True, eventstate, bupdate, True);
+   elmOpt := _gui_CreateText('tcoopspeed', elmOptBox, cTextCoopSpeed, gc_halParentLeft, gc_valParentTop, 12, 70, optW, 20, gc_halLeft, gc_valMiddle, gc_font_serif_12, color, bupdate);
+   elmOpt := _gui_CreateComboBox('coopspeed', elmOptBox, 4, 0, gc_halParentLeft, gc_valParentTop, 10, 92, optW+4, gc_halLeft, gc_valMiddle, 5, 0, gc_font_serif_12, True, eventstate, bupdate, True);
    GUIListBoxClearSilent(elmOpt);
    GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED.0'), 0);
    GUIListBoxAddItem(elmOpt, GetLocaleTableListItemByID('tools', 'CFG.VALUE.GAMESPEED.1'), 1);
@@ -1391,7 +1426,7 @@ begin
    end;
 end;
 
-// CoopCampaigns: another player's selection, kept per lobby slot (= ring color)
+// CoopCampaigns: another player's selection, kept per ring color (his lobby color)
 procedure CoopShowSelection(fromId : Integer; const sel : String);
 begin
    var slot : Integer = -1;
@@ -1407,6 +1442,8 @@ begin
    var pCoopS : Integer = ParserSelectByKey('coopcampaigns');
    if (pCoopS=0) then
    pCoopS := ParserCreate('coopcampaigns');
+   if (ParserGetValueByKeyByHandle(pCoopS, 'ring'+IntToStr(fromId))<>'') then
+   slot := ParserGetIntValueByKeyByHandle(pCoopS, 'ring'+IntToStr(fromId));
    var oldSel : String = ParserGetValueByKeyByHandle(pCoopS, 'sel'+IntToStr(slot));
    ParserSetValueByKeyByHandle(pCoopS, 'sel'+IntToStr(slot), sel);
    ParserSetIntValueByKeyByHandle(pCoopS, 'selon', 1);
@@ -1490,9 +1527,6 @@ HIGHLIGHT_PATCH = [("""                     if (gProfile.bDbgNoBrushes) then
                      if (gProfile.bDbgNoBrushes) then
                      visible := False;""")]
 
-# ring colors per lobby slot
-COOP_RING_COLORS = [(1, 0.25, 0.25), (0.3, 0.55, 1), (0.3, 1, 0.4), (1, 0.9, 0.25),
-                    (0.3, 1, 1), (1, 0.4, 1), (1, 0.6, 0.2), (1, 1, 1)]
 
 
 def build_brushes():

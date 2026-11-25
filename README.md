@@ -66,7 +66,7 @@ single player: scripts, objectives, allies, enemies and the hero you must keep a
 | **One nation, many players** | Every player controls the campaign nation. You can also start alone. |
 | **Difficulty and speed** | The host picks the difficulty and the game speed in the room. |
 | **Shared dialogs** | Mission dialogs appear for every player. The mission goes on when everyone has pressed the answer; the window shows how many are ready (`Ready: 1/2`). |
-| **Teammates' selections** | You see which units the other players have selected, as rings in each player's own color. |
+| **Teammates' selections** | You see which units the other players have selected, as rings in each player's color. The color is picked with the flag in the room. |
 | **Co-op saves** | Pause, and the host saves from the game menu. The save is written on every player's PC at the same moment. |
 | **Load save** | Continue a saved co-op game from the room. Every player needs the same save. |
 | **Vanilla rooms** | With the mod on you can still join rooms of players without mods. |
