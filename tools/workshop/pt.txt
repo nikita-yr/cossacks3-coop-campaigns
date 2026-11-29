@@ -1,0 +1,45 @@
+[h1]Coop Campaigns — campanhas em cooperativo[/h1]
+Joguem juntos as missões das campanhas de Cossacks 3: [b]de 2 a 8 jogadores controlam uma só nação[/b]. Um exército, uma economia, vários hetmans. Scripts das missões, objetivos, aliados e inimigos funcionam exatamente como na campanha para um jogador.
+
+[h2]Como jogar[/h2]
+[olist]
+[*]Cada jogador se inscreve no mod e o ativa no gerenciador de mods.
+[*]Menu principal > [b]Cooperativo[/b] > login no servidor GSC.
+[*]Digite o nome da sala e clique em [b]Criar[/b]. O nome sempre começa com [b][Coop][/b], assim os amigos encontram a sala facilmente no lobby.
+[*]Escolha uma campanha e uma missão. Os amigos entram na sala e clicam em [b]Pronto[/b].
+[*]O anfitrião clica em [b]Iniciar jogo[/b]. Também é possível jogar sozinho.
+[/olist]
+
+[h2]Recursos[/h2]
+[list]
+[*]Todas as missões de campanha que você possui: primeiro as campanhas originais, depois as dos DLCs, se instalados.
+[*]Todos os jogadores controlam juntos a nação da campanha.
+[*]Seleção de campanha e missão na sala. Sem posições, equipes ou cores para configurar.
+[*][b]Salvamento cooperativo:[/b] pause o jogo, o anfitrião salva pelo menu do jogo e o save é criado em todos os PCs no mesmo instante.
+[*][b]Carregar jogo:[/b] continue um jogo cooperativo salvo direto da sala.
+[*][b]Salas normais:[/b] com o mod ativado você pode entrar em salas de jogadores sem mods.
+[*]Todos os textos novos nos 11 idiomas do jogo.
+[*][b]Dificuldade e velocidade do jogo:[/b] o anfitrião escolhe na sala.
+[*][b]Diálogos compartilhados:[/b] os diálogos da missão aparecem para todos os jogadores; a missão continua quando todos responderem.
+[*][b]Seleções dos aliados:[/b] você vê quais unidades os outros jogadores selecionaram, com anéis na cor de cada jogador.
+[/list]
+
+[h2]Observações[/h2]
+[list]
+[*]Beta. O cooperativo com dois ou mais jogadores e a continuação de saves ainda estão em teste: relatos de bugs com os logs são bem-vindos.
+[*]A dificuldade é escolhida pelo anfitrião e é a mesma em todos os PCs.
+[*]Cada jogador precisa do mod (mesma versão e mesma ordem de mods) e do DLC da campanha escolhida.
+[*]Um jogador que não estava no jogo salvo não tem uma cópia: envie a ele o arquivo [i]coop_NOME.map[/i] da pasta [i]Documentos\cossacks\profiles\PERFIL\saves[/i].
+[*]Mods que substituem os mesmos scripts de menu ou de sala podem entrar em conflito.
+[/list]
+
+[h2]Atualização 1.1[/h2]
+[list]
+[*]Escolha de dificuldade e velocidade do jogo na sala cooperativa (obrigado ao Numrut pela ideia). Uma sala nova começa na velocidade normal.
+[*]Os diálogos da missão agora aparecem para todos os jogadores, com um contador de prontos (ex.: 1/2). A missão continua quando todos responderem, e a resposta vale em todos os PCs ao mesmo tempo (dessincronização corrigida).
+[*]Você vê as unidades selecionadas pelos outros jogadores: um anel na cor de cada jogador.
+[*]Corrigido: a saída de um jogador de uma missão cooperativa não conta mais como derrota de uma nação da missão (possível travamento ao sair).
+[*]O chat mostra os apelidos dos jogadores em vez das nações da missão.
+[/list]
+
+Código-fonte: [url=https://github.com/nikita-yr/cossacks3-coop-campaigns]github.com/nikita-yr/cossacks3-coop-campaigns[/url]

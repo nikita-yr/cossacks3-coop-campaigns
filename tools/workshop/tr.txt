@@ -1,0 +1,45 @@
+[h1]Coop Campaigns — seferlerde ortak oyun[/h1]
+Cossacks 3 sefer görevlerini birlikte oynayın: [b]2 ila 8 oyuncu tek bir ulusu yönetir[/b]. Tek ordu, tek ekonomi, birden çok hatman. Görev betikleri, hedefler, müttefikler ve düşmanlar tek oyunculu seferdeki gibi çalışır.
+
+[h2]Nasıl oynanır[/h2]
+[olist]
+[*]Her oyuncu moda abone olur ve onu mod yöneticisinde etkinleştirir.
+[*]Ana menü > [b]Ortak Oyun[/b] > GSC sunucusuna giriş.
+[*]Oda adını yazın ve [b]Oluştur[/b]a basın. Ad her zaman [b][Coop][/b] ile başlar, böylece arkadaşlarınız odayı lobide kolayca bulur.
+[*]Bir sefer ve bir görev seçin. Arkadaşlarınız odaya katılır ve [b]Hazır[/b]a basar.
+[*]Ev sahibi [b]Oyunu başlat[/b]a basar. Tek başınıza da oynayabilirsiniz.
+[/olist]
+
+[h2]Özellikler[/h2]
+[list]
+[*]Sahip olduğunuz tüm sefer görevleri: önce orijinal seferler, sonra yüklüyse DLC seferleri.
+[*]Tüm oyuncular seferin ulusunu birlikte yönetir.
+[*]Odada sefer ve görev seçimi. Konum, takım veya renk ayarlamaya gerek yok.
+[*][b]Ortak kayıt:[/b] oyunu duraklatın, ev sahibi oyun menüsünden kaydeder ve kayıt tüm oyuncularda aynı anda oluşur.
+[*][b]Kayıt yükle:[/b] kaydedilmiş bir ortak oyuna doğrudan odadan devam edin.
+[*][b]Normal odalar:[/b] mod açıkken modsuz oyuncuların odalarına katılabilirsiniz.
+[*]Tüm yeni metinler oyunun 11 dilinde.
+[*][b]Zorluk ve oyun hızı:[/b] ev sahibi odada seçer.
+[*][b]Ortak diyaloglar:[/b] görev diyalogları tüm oyunculara görünür; herkes yanıtladığında görev devam eder.
+[*][b]Takım arkadaşlarının seçimleri:[/b] diğer oyuncuların seçtiği birimleri, her oyuncunun renginde halkalarla görürsünüz.
+[/list]
+
+[h2]Notlar[/h2]
+[list]
+[*]Beta. İki veya daha fazla oyunculu ortak oyun ve kayıtlara devam etme hâlâ test ediliyor: günlüklerle birlikte hata bildirimleri memnuniyetle karşılanır.
+[*]Zorluğu ev sahibi seçer ve her bilgisayarda aynıdır.
+[*]Her oyuncunun moda (aynı sürüm ve aynı mod sırası) ve seçilen seferin DLC'sine ihtiyacı vardır.
+[*]Kaydedilen oyunda bulunmayan bir oyuncunun kopyası yoktur: ona [i]Belgeler\cossacks\profiles\PROFİL\saves[/i] klasöründeki [i]coop_AD.map[/i] dosyasını gönderin.
+[*]Aynı menü veya oda betiklerini değiştiren modlar çakışabilir.
+[/list]
+
+[h2]Güncelleme 1.1[/h2]
+[list]
+[*]Ortak oyun odasında zorluk ve oyun hızı seçimi (fikir için Numrut'a teşekkürler). Yeni oda normal hızla başlar.
+[*]Görev diyalogları artık tüm oyunculara, hazır olanların sayacıyla (ör. 1/2) görünür. Herkes yanıtladığında görev devam eder ve yanıt tüm bilgisayarlarda aynı anda uygulanır (senkron sorunu giderildi).
+[*]Diğer oyuncuların seçtiği birimleri görürsünüz: her oyuncunun renginde bir halka.
+[*]Düzeltildi: bir oyuncunun ortak görevden çıkması artık bir görev ulusunun yenilgisi sayılmıyor (çıkışta olası çökme).
+[*]Sohbette görev ulusları yerine oyuncu takma adları gösteriliyor.
+[/list]
+
+Kaynak kodu: [url=https://github.com/nikita-yr/cossacks3-coop-campaigns]github.com/nikita-yr/cossacks3-coop-campaigns[/url]

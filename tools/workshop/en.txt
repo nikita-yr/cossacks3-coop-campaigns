@@ -1,0 +1,45 @@
+[h1]Coop Campaigns[/h1]
+Play the campaign missions of Cossacks 3 together: [b]2 to 8 players command one nation[/b]. One army, one economy, several hetmans. Mission scripts, objectives, allies and enemies work exactly as in the single-player campaign.
+
+[h2]How to play[/h2]
+[olist]
+[*]Every player subscribes to the mod and enables it in the Mod Manager.
+[*]Main menu > [b]Co-op[/b] > log in to the GSC server.
+[*]Enter a room name and press [b]Create[/b]. The room name always starts with [b][Coop][/b], so friends find it easily in the lobby.
+[*]Choose a campaign and a mission. Friends join the room and press [b]Ready[/b].
+[*]The host presses [b]Start game[/b]. You can also start alone.
+[/olist]
+
+[h2]Features[/h2]
+[list]
+[*]Every campaign mission you own: original campaigns first, DLC campaigns if installed.
+[*]All players control the campaign nation together.
+[*]Campaign and mission picker in the room. No positions, teams or colors to set up.
+[*][b]Co-op saves:[/b] pause the game, the host saves from the game menu, and the save is written on every player's PC at the same moment.
+[*][b]Load save:[/b] continue a saved co-op game from the room.
+[*][b]Vanilla rooms:[/b] with the mod on you can still join rooms of players without mods.
+[*]All new texts in the 11 languages of the game.
+[*][b]Difficulty and game speed:[/b] the host picks them in the room.
+[*][b]Shared dialogs:[/b] mission dialogs appear for every player; the mission goes on when everyone has answered.
+[*][b]Teammates' selections:[/b] you see which units the other players have selected, as rings in each player's color.
+[/list]
+
+[h2]Notes[/h2]
+[list]
+[*]Beta. Co-op with two or more players and continuing saves need more testing: bug reports with logs are welcome.
+[*]The difficulty is chosen by the host and is the same on every PC.
+[*]Every player needs the mod (same version and mod order) and the DLC of the chosen campaign.
+[*]A player who was not in the saved game has no copy of the save: send them [i]coop_NAME.map[/i] from [i]Documents\cossacks\profiles\PROFILE\saves[/i].
+[*]Mods that replace the same menu or room scripts may conflict.
+[/list]
+
+[h2]Update 1.1[/h2]
+[list]
+[*]Difficulty and game speed selection in the co-op room (thanks to Numrut for the idea). A new room starts at normal speed.
+[*]Mission dialogs now appear for every player, with a counter of who is ready (for example 1/2). The mission goes on when everyone has answered, and the answer is applied on every PC at once (fixes a desync).
+[*]You see the units selected by the other players: a ring in each player's own color.
+[*]Fixed: a player leaving a co-op mission no longer counts as a defeat for a mission nation (possible crash on exit).
+[*]The chat shows players' nicknames instead of mission nations.
+[/list]
+
+Source code: [url=https://github.com/nikita-yr/cossacks3-coop-campaigns]github.com/nikita-yr/cossacks3-coop-campaigns[/url]

@@ -1,0 +1,45 @@
+[h1]Coop Campaigns — kampaně v kooperaci[/h1]
+Hrajte mise kampaní Kozáků 3 společně: [b]2 až 8 hráčů ovládá jeden národ[/b]. Jedna armáda, jedna ekonomika, několik hejtmanů. Skripty misí, úkoly, spojenci i nepřátelé fungují stejně jako v kampani pro jednoho hráče.
+
+[h2]Jak hrát[/h2]
+[olist]
+[*]Každý hráč si mód odebírá a zapne ho ve správci modů.
+[*]Hlavní menu > [b]Kooperace[/b] > přihlášení na server GSC.
+[*]Zadejte název místnosti a klikněte na [b]Vytvořit[/b]. Název vždy začíná [b][Coop][/b], takže ji přátelé v lobby snadno najdou.
+[*]Vyberte kampaň a misi. Přátelé se připojí do místnosti a kliknou na [b]Připraven[/b].
+[*]Hostitel klikne na [b]Spustit hru[/b]. Hrát lze i sám.
+[/olist]
+
+[h2]Funkce[/h2]
+[list]
+[*]Všechny mise kampaní, které vlastníte: nejprve původní kampaně, pak kampaně z DLC, pokud jsou nainstalované.
+[*]Všichni hráči společně ovládají národ kampaně.
+[*]Výběr kampaně a mise v místnosti. Pozice, týmy ani barvy není třeba nastavovat.
+[*][b]Ukládání v kooperaci:[/b] pozastavte hru, hostitel uloží přes herní menu a uložená hra vznikne u všech hráčů ve stejném okamžiku.
+[*][b]Načíst hru:[/b] pokračujte v uložené kooperativní hře přímo z místnosti.
+[*][b]Běžné místnosti:[/b] se zapnutým módem se můžete připojit do místností hráčů bez modů.
+[*]Všechny nové texty v 11 jazycích hry.
+[*][b]Obtížnost a rychlost hry:[/b] vybírá je hostitel v místnosti.
+[*][b]Společné dialogy:[/b] dialogy mise se zobrazí všem hráčům, mise pokračuje, až odpoví všichni.
+[*][b]Výběr spoluhráčů:[/b] vidíte, které jednotky vybrali ostatní hráči, jako kruhy v barvě každého hráče.
+[/list]
+
+[h2]Poznámky[/h2]
+[list]
+[*]Beta verze. Kooperace pro dva a více hráčů a pokračování v uložených hrách se ještě testují: hlášení chyb s logy jsou vítána.
+[*]Obtížnost vybírá hostitel a je stejná na všech počítačích.
+[*]Každý hráč potřebuje mód (stejnou verzi a pořadí modů) a DLC zvolené kampaně.
+[*]Hráč, který v uložené hře nebyl, nemá její kopii: pošlete mu soubor [i]coop_NÁZEV.map[/i] ze složky [i]Dokumenty\cossacks\profiles\PROFIL\saves[/i].
+[*]Mody, které nahrazují stejné skripty menu nebo místnosti, mohou být v konfliktu.
+[/list]
+
+[h2]Aktualizace 1.1[/h2]
+[list]
+[*]Výběr obtížnosti a rychlosti hry v kooperativní místnosti (díky Numrut za nápad). Nová místnost začíná normální rychlostí.
+[*]Dialogy mise se nyní zobrazí všem hráčům s počítadlem připravených (např. 1/2). Mise pokračuje, až odpoví všichni, a odpověď se použije u všech zároveň (opravena desynchronizace).
+[*]Vidíte jednotky vybrané ostatními hráči: kruh v barvě každého hráče.
+[*]Opraveno: odchod hráče z kooperativní mise se už nepočítá jako porážka národa mise (možný pád při odchodu).
+[*]Chat ukazuje přezdívky hráčů místo národů mise.
+[/list]
+
+Zdrojový kód: [url=https://github.com/nikita-yr/cossacks3-coop-campaigns]github.com/nikita-yr/cossacks3-coop-campaigns[/url]

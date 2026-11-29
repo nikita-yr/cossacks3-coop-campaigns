@@ -1,0 +1,45 @@
+[h1]Coop Campaigns — kampanie w kooperacji[/h1]
+Przechodźcie misje kampanii Kozaków 3 razem: [b]od 2 do 8 graczy dowodzi jednym narodem[/b]. Jedna armia, jedna gospodarka, kilku hetmanów. Skrypty misji, cele, sojusznicy i wrogowie działają tak samo jak w kampanii dla jednego gracza.
+
+[h2]Jak grać[/h2]
+[olist]
+[*]Każdy gracz subskrybuje moda i włącza go w menedżerze modów.
+[*]Menu główne > [b]Kooperacja[/b] > logowanie na serwer GSC.
+[*]Wpisz nazwę pokoju i kliknij [b]Utwórz[/b]. Nazwa zawsze zaczyna się od [b][Coop][/b], więc znajomi łatwo znajdą pokój w lobby.
+[*]Wybierz kampanię i misję. Znajomi dołączają do pokoju i klikają [b]Gotowy[/b].
+[*]Host klika [b]Rozpocznij grę[/b]. Można też grać samemu.
+[/olist]
+
+[h2]Funkcje[/h2]
+[list]
+[*]Wszystkie posiadane misje kampanii: najpierw kampanie podstawowe, potem kampanie z DLC, jeśli są zainstalowane.
+[*]Wszyscy gracze razem dowodzą narodem kampanii.
+[*]Wybór kampanii i misji w pokoju. Nie trzeba ustawiać pozycji, drużyn ani kolorów.
+[*][b]Zapis w kooperacji:[/b] zatrzymaj grę, host zapisuje z menu gry, a zapis powstaje u wszystkich graczy w tym samym momencie.
+[*][b]Wczytaj zapis:[/b] kontynuuj zapisaną grę w kooperacji prosto z pokoju.
+[*][b]Zwykłe pokoje:[/b] z włączonym modem możesz dołączać do pokoi graczy bez modów.
+[*]Wszystkie nowe napisy w 11 językach gry.
+[*][b]Poziom trudności i prędkość gry:[/b] wybiera je host w pokoju.
+[*][b]Wspólne dialogi:[/b] dialogi misji pojawiają się u wszystkich graczy, misja toczy się dalej, gdy wszyscy odpowiedzą.
+[*][b]Zaznaczenia sojuszników:[/b] widać, które jednostki zaznaczyli inni gracze, jako pierścienie w kolorze każdego gracza.
+[/list]
+
+[h2]Uwagi[/h2]
+[list]
+[*]Wersja beta. Kooperacja dla dwóch i więcej graczy oraz kontynuowanie zapisów są jeszcze testowane: zgłaszaj błędy razem z logami.
+[*]Poziom trudności wybiera host i jest taki sam na każdym komputerze.
+[*]Każdy gracz potrzebuje moda (ta sama wersja i kolejność modów) oraz DLC wybranej kampanii.
+[*]Gracz, którego nie było w zapisanej grze, nie ma kopii zapisu: wyślij mu plik [i]coop_NAZWA.map[/i] z folderu [i]Dokumenty\cossacks\profiles\PROFIL\saves[/i].
+[*]Mody zmieniające te same skrypty menu lub pokoju mogą powodować konflikty.
+[/list]
+
+[h2]Aktualizacja 1.1[/h2]
+[list]
+[*]Wybór poziomu trudności i prędkości gry w pokoju kooperacji (dzięki Numrut za pomysł). Nowy pokój startuje z normalną prędkością.
+[*]Dialogi misji pojawiają się teraz u wszystkich graczy, z licznikiem gotowych (np. 1/2). Misja toczy się dalej, gdy wszyscy odpowiedzą, a odpowiedź działa u wszystkich naraz (naprawiona desynchronizacja).
+[*]Widać jednostki zaznaczone przez innych graczy: pierścień w kolorze każdego gracza.
+[*]Naprawiono: wyjście gracza z misji kooperacji nie liczy się już jako porażka narodu z misji (możliwy crash przy wyjściu).
+[*]Czat pokazuje nicki graczy zamiast narodów z misji.
+[/list]
+
+Kod źródłowy: [url=https://github.com/nikita-yr/cossacks3-coop-campaigns]github.com/nikita-yr/cossacks3-coop-campaigns[/url]
