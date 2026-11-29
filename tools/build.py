@@ -425,6 +425,9 @@ begin
    // opened from the main menu Co-op button: this room stays a coop room until it is left
    ParserSetIntValueByKeyByHandle(pCoopIntent, 'intent', 0);
    ParserSetIntValueByKeyByHandle(pCoopIntent, 'room', 1);
+   // a new coop room starts at normal speed
+   gMap.settings.additional.gamespeed := 0;
+   gbool_gui_senddatasyncparser := True;
 end;
 var pCoopCur : Integer = ParserSelectByHandleByIndex(pCoopBattles, gMap.battleind);
 if (pCoopIntent<>0) and (not bClient) and (ParserGetIntValueByKeyByHandle(pCoopIntent, 'room')=1)
