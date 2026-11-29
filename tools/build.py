@@ -24,7 +24,7 @@ CRLF = "\r\n"
 PREFIX = "      [*] = ;"
 
 # Selection ring colors of the other players in a coop mission, by the player's lobby color
-# (mod 8). The room shows each player's color flag in exactly this color.
+# (mod 8), which by default is the player's lobby slot.
 COOP_RING_COLORS = [(1, 0.25, 0.25), (0.3, 0.55, 1), (0.3, 1, 0.4), (1, 0.9, 0.25),
                     (0.3, 1, 1), (1, 0.4, 1), (1, 0.6, 0.2), (1, 1, 1)]
 
@@ -625,10 +625,8 @@ begin
     ("if (gMap.battlestage=0) then\nbegin\n   SetGUIElementUserBlend(elmPosText, 0.5);",
      """if (bCoop) then
 begin
-   // positions and teams do not apply: everyone plays the campaign nation. The color flag
-   // stays (in the middle column): it is the color of the player's selection rings in the game.
-   var elmPosBox : Integer = GetGUIElementIndexByNameParent('position_container', elmMain);
-   var ringX : Integer = GetGUIElementPositionX(elmPosBox)+(GetGUIElementWidth(elmPosBox) div 2)-15;
+   // positions, teams and colors do not apply: everyone plays the campaign nation
+   // (the selection ring color in the game follows the lobby color, see the mission start)
    var hi, hElm : Integer;
    for hi:=0 to gc_MaxNonSpectatorsCount-1 do
    begin
@@ -637,25 +635,12 @@ begin
       hElm := GetGUIElementIndexByNameParent('team|'+IntToStr(hi), elmMain);
       if (hElm<>0) then SetGUIElementVisible(hElm, False);
       hElm := GetGUIElementIndexByNameParent('color|'+IntToStr(hi), elmMain);
-      if (hElm<>0) then
-      begin
-         SetGUIElementPositionX(hElm, ringX);
-         case (gMap.players[hi].color mod 8) of
-            0 : SetGUIElementUserColor(hElm, 1, 0.25, 0.25, 1);
-            1 : SetGUIElementUserColor(hElm, 0.3, 0.55, 1, 1);
-            2 : SetGUIElementUserColor(hElm, 0.3, 1, 0.4, 1);
-            3 : SetGUIElementUserColor(hElm, 1, 0.9, 0.25, 1);
-            4 : SetGUIElementUserColor(hElm, 0.3, 1, 1, 1);
-            5 : SetGUIElementUserColor(hElm, 1, 0.4, 1, 1);
-            6 : SetGUIElementUserColor(hElm, 1, 0.6, 0.2, 1);
-            7 : SetGUIElementUserColor(hElm, 1, 1, 1, 1);
-         end;
-      end;
+      if (hElm<>0) then SetGUIElementVisible(hElm, False);
    end;
-   SetGUIElementPositionX(elmColorText, ringX-4);
 end;
 SetGUIElementVisible(elmPosText, not bCoop);
 SetGUIElementVisible(elmTeamText, not bCoop);
+SetGUIElementVisible(elmColorText, not bCoop);
 
 if (gMap.battlestage=0) then
 begin
